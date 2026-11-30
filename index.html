@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="su-ver" content="v141">
+<meta name="su-ver" content="v142">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1735,7 +1735,7 @@ window.addEventListener('popstate', function (ev) {
   S.ui.view = st.view; S.ui.date = st.date || S.ui.date; S.ui.proc = st.proc || ''; S.ui.scope = st.scope || S.ui.scope; S.ui.page = 1;
   lsSet('subul.view', S.ui.view); NAV.pop = true; render();
 });
-function goHome() { if (!dataStarted) return; S.ui.cat = 'all'; S.ui.per = 'month'; S.ui.ns = false; S.ui.nm = false; S.ui.view = 'dash';   /* v108 : 제목·현황판 누르면 «전체» 구분으로 */ S.ui.page = 1; lsSet('subul.view', 'dash'); render(); scrollTo(0, 0); }
+function goHome() { if (!dataStarted) return; S.ui.cat = 'all'; S.ui.per = 'month'; S.ui.ns = false; S.ui.nm = false; S.ui.ni = S.ui.td = false; S.ui.only = null; S.ui.q = S.ui.cust = S.ui.pname = ''; ['#q', '#custF', '#nameF'].forEach(function (k) { var e = $(k); if (e) e.value = ''; }); S.ui.view = 'dash';   /* v142 : 현황판은 검색어·고객사·품명 조건 없이 전체 (남은 검색어로 1품목만 집계되던 문제) */   /* v108 : 제목·현황판 누르면 «전체» 구분으로 */ S.ui.page = 1; lsSet('subul.view', 'dash'); render(); scrollTo(0, 0); }
 function render() {
   if (!dataStarted) return;
   var u = S.ui;
