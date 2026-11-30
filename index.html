@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="su-ver" content="v140">
+<meta name="su-ver" content="v141">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -533,6 +533,8 @@ var SU = (function () {
   var FRAME_K = FRAME_NAMES.map(function (x) { return x.normalize('NFKC').replace(/\s+/g, '').toLowerCase(); });
   function isFrameName(n) { n = String(n || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase(); return !!n && FRAME_K.some(function (k) { return n.indexOf(k) >= 0; }); }
   /* 개별번호 : 내부보강 B12345 · 레이저 D1234 (비고·규격에 적힌 것) */
+  /* v141 : 수주·출고 줄의 제품번호 = 출고매칭이 그 줄에 붙인 번호(code, B·D)를 맨 앞에 → 비고에 다른 번호(예 /B5293)가 같이 있어도 줄 번호(B00192) 품목으로 감 */
+  function rCodes(r) { var c = String(r && r.code || '').toUpperCase().trim(), L = codesOf((r.r || '') + ' ' + (r.s || '')); if (/^[BD]\d{3,6}$/.test(c)) L = [c].concat(L.filter(function (x) { return x !== c; })); return L; }
   function codesOf(t) { var m = String(t || '').toUpperCase().match(/(?:^|[^A-Z0-9])([BD]\d{3,6})(?![0-9])/g) || []; return m.map(function (x) { return x.replace(/^[^BD]/, ''); }); }
   /* 운반비(택배요금 등)는 제품이 아니라 수불에서 뺌 */
   /* v127 : 출고매칭 «제외품목» (upload kind 'excl', t 가장 큰 기록의 list[{p,n}]) — 품번 norm 같으면 수불에서 뺌 (자료는 지우지 않고 숨김) */
@@ -606,8 +608,9 @@ var SU = (function () {
       return best;
     }
     function find(r, cat) {
-      var cs = codesOf((r.r || '') + ' ' + (r.s || ''));
-      for (var i = 0; i < cs.length; i++) if (byCode.has(cs[i])) return pick(byCode.get(cs[i]), r, cat);
+      var cs = rCodes(r);
+      var own = /^[BD]\d{3,6}$/.test(String(r.code || '').toUpperCase().trim());   // v141 : 줄에 출고매칭 번호가 있으면 그 번호로만 찾음 (비고의 다른 번호로 엉뚱한 품목에 붙지 않게)
+      for (var i = 0; i < (own ? 1 : cs.length); i++) if (byCode.has(cs[i])) return pick(byCode.get(cs[i]), r, cat);
       if ((cat === 'inner' || cat === 'laser') && cs.length) return null;        // 개별번호가 있는데 없는 품목 → 새 품목
       var L = byP.get(nk(r.p)); if (!L) return null;
       var c2 = L.filter(function (it) { return it.cat === cat; }); if (!c2.length) c2 = L;
@@ -617,7 +620,7 @@ var SU = (function () {
     }
     var vmap = new Map();
     function vkey(r, cat) {
-      var cs = codesOf((r.r || '') + ' ' + (r.s || ''));
+      var cs = rCodes(r);
       if ((cat === 'inner' || cat === 'laser') && cs.length) return cat + '|' + cs[0];
       if (cat === 'part' || cat === 'oem') return cat + '|' + nk(r.p);
       if (cat === 'frame') return 'part|' + nk(r.p);        // 문틀은 부자재에서 나눈 것 → 예전 부자재 품목 id 그대로 (입력 자료 유지)
@@ -630,7 +633,7 @@ var SU = (function () {
       if (gone) r._dead = id;
       var it = vmap.get(id);
       if (!it) {
-        var cs = codesOf((r.r || '') + ' ' + (r.s || ''));
+        var cs = rCodes(r);
         it = { id: id, _v: true, _gone: gone || undefined, cat: cat, src: 'erp', seq: '', cust: r.c || '', ord: r.o || '', p: r.p || '', n: r.n || '', s: r.s || '', memo: r.r || '', code: cs[0] || '', od: d, d0: ordD0, cby: 'ERP 연동',
           procs: self.tpl(cat).map(function (n, i) { return { id: 'p' + (i + 1), n: normProc(n) }; }) };
         if (!outProc(it)) it.procs.push({ id: 'p' + (it.procs.length + 1), n: OUT });
