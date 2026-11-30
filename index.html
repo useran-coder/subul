@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="su-ver" content="v139">
+<meta name="su-ver" content="v140">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1506,6 +1506,12 @@ function filtered() {
     if (u.proc && (u.view === 'day' || u.view === 'month') && !it.procs.some(function (p) { return p.n === u.proc; })) return false;
     return true;
   });
+  /* v140 : 검색했는데 지금 조건(구분 탭·진행 중·버튼 등)에선 없으면 → 조건 무시하고 검색어에 맞는 품목을 바로 보여줌 */
+  S.relax = 0;
+  if (!list.length && String(u.q || '').trim()) {
+    var rl = sortedItems().filter(function (it) { return matchQ(it, u.q) || erpHit(u.q)[it.id]; });
+    if (rl.length) { S.relax = rl.length; list = rl; }
+  }
   return applySort(list);
 }
 /* ── 머리글 눌러 정렬 : 한 번 = 오름차순 ▲, 두 번 = 내림차순 ▼, 세 번 = 원래 순서 ── */
@@ -1613,7 +1619,7 @@ function notShipped(it) {
 }
 /* 제품번호 없음 : 제품번호 칸이 비어 있음 (아직 출고 안 된 부자재·유통/OEM «출고 전»은 뺌 — 출고되면 번호가 붙음) */
 function noNum(it) { return !prodCode(it); }   // v100 : 출고 전 «번호 대기»도 포함 (표의 «번호 대기»·«번호 없음» 개수와 같게)
-function nmBanner() { if (S.ui.only && S.ui.only.length) return '<div class="nm-ban">🔎 출고매칭 줄로 찾은 품목 ' + S.ui.only.length + '개만 보는 중 (모든 조건 무시) · <a href="#" onclick="S.ui.only=null;S.ui.page=1;render();return false">해제</a></div>'; if (!S.ui.nm) return ''; return '<div class="nm-ban">🔢 제품번호 없는 품목만 보는 중 · 번호 칸(<b>✎</b>)을 누르면 바로 입력 · <a href="' + CM_URL + '#subul-missing" target="_blank" rel="noopener">출고매칭 «수불현황 · 제품번호 없음»</a>에서 자동 부여하면 여기에도 바로 반영 <button type="button" id="nmOff">해제</button></div>'; }
+function nmBanner() { if (S.relax) return '<div class="nm-ban">🔎 지금 조건(구분 탭·진행 중·버튼)에는 «' + esc(S.ui.q) + '» 품목이 없어 조건을 무시하고 ' + S.relax + '개 보여줌 · <a href="#" onclick="wnShow();return false">조건 풀기</a></div>'; if (S.ui.only && S.ui.only.length) return '<div class="nm-ban">🔎 출고매칭 줄로 찾은 품목 ' + S.ui.only.length + '개만 보는 중 (모든 조건 무시) · <a href="#" onclick="S.ui.only=null;S.ui.page=1;render();return false">해제</a></div>'; if (!S.ui.nm) return ''; return '<div class="nm-ban">🔢 제품번호 없는 품목만 보는 중 · 번호 칸(<b>✎</b>)을 누르면 바로 입력 · <a href="' + CM_URL + '#subul-missing" target="_blank" rel="noopener">출고매칭 «수불현황 · 제품번호 없음»</a>에서 자동 부여하면 여기에도 바로 반영 <button type="button" id="nmOff">해제</button></div>'; }
 function nsTag(it) { if (it._gone) return '<button type="button" class="ns-tag gone" title="예전에 수불관리에서 지운 ERP 품목 · 검색해서 보이는 중 · 누르면 되살림 (생산 입력을 넣어도 되살아남)" onclick="event.stopPropagation();goneRevive([\'' + it.id + '\'])">지운 품목 · 되살리기</button>'; return isCxl(it) ? '<span class="ns-tag cxl" title="ERP 수주·출고 줄이 없어짐 (주문 취소) · 생산 입력 없으면 설정 «ERP에 없는 품목 정리»로 지움">주문 취소</span>' : notShipped(it) ? '<span class="ns-tag" title="아직 출고 없음">출고 전</span>' : ''; }
 function scopeOk(it, sc, d) {
   if (sc === 'chk') return !!(it.chk && it.chk.length) || ((it.cat === 'inner' || it.cat === 'laser') && !prodCode(it));
