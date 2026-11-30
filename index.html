@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="su-ver" content="v142">
+<meta name="su-ver" content="v143">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -277,6 +277,7 @@ td.yr{font-weight:400!important}td.num.pa{font-weight:700;color:#0f172a}
 @font-face{font-family:"SuNum";font-weight:700;src:local("Malgun Gothic Bold"),local("MalgunGothicBold"),local("맑은 고딕 Bold");unicode-range:U+0030-0039,U+002C,U+002E,U+0025,U+002B,U+002D,U+2212}
 body{font-family:"SuNum","NanumGothic","Nanum Gothic","나눔고딕","Malgun Gothic","Noto Sans KR",Arial,sans-serif}
 button,input,select,textarea,optgroup{font-family:inherit}
+.nw-nobuy{background:#fef3c7;color:#b45309}
 
 /* 로그인 (매출분석도구와 같은 계정) */
     /* 로그인 (매출분석도구와 같은 계정) */
@@ -2030,6 +2031,7 @@ var NEG_COLS = [
   { k: 'nx', t: '− 다음 공정·출고', num: 1, v: function (r) { return r.x.nxP || 0; } }, { k: 'link', t: '− 조립 연결', num: 1, v: function (r) { return r.x.link || 0; } }, { k: 'st', t: '= 재고', num: 1, v: function (r) { return r.st; } }, { k: 'why', t: '원인', v: function (r) { return NEG_WHY[r.x.why] ? NEG_WHY[r.x.why][0] : ''; } }];
 var NEG_WHY = {
   noin: ['생산 입력 없음', '다음 공정·출고는 있는데 이 공정 양품 입력이 하나도 없음 → 이 공정 작업일보 입력 빠짐 (또는 기초재고 누락)'],
+  nobuy: ['매입 이력 없음', '유통/OEM 품목 · 출고는 있는데 매입 입력·매입분석도구 매입이 하나도 없음 → 매입 입력 빠짐 (또는 기초재고 누락)'],
   short: ['생산보다 많이 씀', '양품 입력은 있지만 다음 공정·출고가 더 많음 → 일부 날짜 입력 빠짐 또는 수량 오타'],
   base: ['기초재고 마이너스', '기초재고(또는 재고 조정)가 마이너스로 들어가 있음 → 기초재고 확인'],
   link: ['조립 연결 사용', '다른 품목 조립(연결)이 이 공정 재고를 가져감 → 연결 수량(×소요량) 또는 이 공정 입력 확인']
@@ -2043,6 +2045,7 @@ function negParts(it, pi, d) {
   (pr.out || []).forEach(function (o) { var t = self.items.get(o.i); if (!t) return; var tp = t.procs.filter(function (q) { return q.id === o.p; })[0], u = SU.num(o.q || 1) * store.sum(t.id, o.p, d0, d).p; x.link += u; if (u) x.links.push({ it: t, n: tp ? tp.n : '?', q: o.q, u: u }); });
   x.st = Math.round((x.o0 + x.g + x.a - x.nxP - x.link) * 1000) / 1000;
   x.why = x.o0 < 0 || (x.a < 0 && x.g + x.o0 >= 0 && x.a + x.o0 + x.g < 0 && !x.nxP) ? 'base' : x.link > 0 && x.link >= x.nxP ? 'link' : !x.g ? 'noin' : 'short';
+  if (x.why === 'noin' && (it.cat === 'oem' || SU.isBuy(pr.n))) x.why = 'nobuy';   /* v143 : 유통/OEM·매입 공정은 «매입 이력 없음» */
   return x;
 }
 function negRows(d) {
