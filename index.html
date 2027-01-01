@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="su-ver" content="v144">
+<meta name="su-ver" content="v145">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -4045,6 +4045,12 @@ function goneRevive(ids) {
 }
 
 </script>
+<script id="dbf-upd-v1">
+/* 2027-01-01 [사용자 «업데이트가 있으면 바로 새로고침 하지 말고 팝업창에서 내가 선택, 수정 내용도 표시»] 공통 팝업 bookmark/upd.js
+   수정 내용 = 이 저장소 notes.json (새 버전 올릴 때 맨 앞에 추가, 없으면 커밋 제목). 저절로 새로고침하는 코드 넣지 말 것 */
+window.dbfUpdAsk=function(o,fb){ try{ if(window.top!==window)return; }catch(_e){ return; } if(window.dbfUpd){ window.dbfUpd(o); return; }
+  var s=document.createElement('script'); s.src='https://useran-coder.github.io/bookmark/upd.js?d='+new Date().toISOString().slice(0,10); s.onload=function(){ window.dbfUpd?window.dbfUpd(o):fb&&fb(); }; s.onerror=function(){ fb&&fb(); }; document.head.appendChild(s); };
+</script>
 <script id="su-new-version-popup">
 /* 새 버전 알림 팝업 (매출분석도구·원자재 사용현황과 같은 모양)
    GitHub 주소로 연 창은 20초 뒤 한 번, 그다음 5분마다, 그리고 창으로 돌아올 때 새 버전이 있는지 확인함.
@@ -4055,7 +4061,8 @@ function goneRevive(ids) {
 var HERE=String(SUB_VER||''), busy=false, shownFor='';
 function bn(v){ return +(String(v||'').replace(/\D/g,''))||0; }
 function onPages(){ try{ return location.protocol==='https:'&&/\.github\.io$/i.test(location.hostname); }catch(_e){ return false; } }
-function pop(ver){
+function pop(ver){ if(window.dbfUpdAsk)window.dbfUpdAsk({ver:ver,from:HERE,repo:'subul'},function(){ pop0(ver); }); else pop0(ver); }
+function pop0(ver){
   var b=document.getElementById('newVerPopSu');
   if(!b){ b=document.createElement('div'); b.id='newVerPopSu';
     b.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.28);display:flex;align-items:center;justify-content:center;padding:16px';
