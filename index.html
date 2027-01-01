@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="su-ver" content="v143">
+<meta name="su-ver" content="v144">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1252,13 +1252,16 @@ function yrKey() { return 'yrsales:' + (AU.id || ''); }
 function yrNk(c) { return String(c || '').normalize('NFKC').replace(/\(주\)|㈜|주식회사|\(유\)|유한회사/g, '').replace(/\s+/g, '').toLowerCase(); }
 function yrApply() { var by = {}; Object.keys(S.yr.months).forEach(function (ym) { if (ym.slice(0, 4) !== S.yr.y) return; var m = S.yr.months[ym].by || {}; Object.keys(m).forEach(function (k) { by[k] = (by[k] || 0) + m[k]; }); }); S.yr.by = by; }
 function yrAmt(c) { if (!S.yr.last || !c || c.charAt(0) === '(') return null; var v = S.yr.by[yrNk(c)]; return v == null ? null : v; }
-async function loadYrCache() { try { var c = await idb.get(yrKey()); if (c && c.months && c.y === S.yr.y) { S.yr.months = c.months; S.yr.last = c.at ? new Date(c.at) : null; yrApply(); } } catch (e) {} }
+async function loadYrCache() { try { var c = await idb.get(yrKey()); if (c && c.months && c.y) { S.yr.y = String(c.y); S.yr.months = c.months; S.yr.last = c.at ? new Date(c.at) : null; yrApply(); } } catch (e) {} }
 async function yrPull() {
   if (S.yr.busy) return; S.yr.busy = true;
   try {
-    S.yr.y = String(new Date().getFullYear());
+    var cyY = String(new Date().getFullYear());
     var m = await auCall({ action: 'dsManifest', fresh: Date.now() }, 60000);
     var mf = (m && m.manifest && m.manifest.months) || {}, got = 0, keep = {};
+    /* v144 : 새해에 올해 매출이 아직 없으면 자료가 있는 마지막 해로 (매출순위·매출액이 모두 «-» 로 비던 문제) */
+    var yAll = Object.keys(mf).map(function (ym) { return String(ym).slice(0, 4); }).filter(function (y) { return /^\d{4}$/.test(y) && y <= cyY; }).sort();
+    S.yr.y = yAll.length ? yAll[yAll.length - 1] : cyY;
     var yms = Object.keys(mf).filter(function (ym) { return String(ym).slice(0, 4) === S.yr.y; }).sort();
     for (var i = 0; i < yms.length; i++) {
       var ym = yms[i], info = mf[ym] || {}, old = S.yr.months[ym];
